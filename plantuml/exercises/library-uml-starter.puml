@@ -27,19 +27,74 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + getLoanPeriodWeeks() : int
+  + isOnLoan() : boolean
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Books and DVDs share the same borrowing behavior; their loan periods are data.
+class Book {
+  - loanPeriodWeeks : int = 3
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class DVD {
+  - loanPeriodWeeks : int = 1
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+' Reference items are still catalogue items, but do not implement Borrowable.
+class ReferenceItem
 
-' TODO: add the arrows between all of your types.
+abstract class LibraryUser {
+  + getName() : String
+}
+
+class Member {
+  - memberNumber : String
+  + placeHold(item : Item) : Hold
+}
+
+class Librarian {
+  + addItem(item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Hold {
+  - placedAt : Date
+  + getItem() : Item
+  + getMember() : Member
+}
+
+class Library {
+  + addItem(item : Item) : void
+  + placeHold(member : Member, item : Item) : Hold
+}
+
+Item <|-- Book
+Item <|-- DVD
+Item <|-- ReferenceItem
+Borrowable <|.. Book
+Borrowable <|.. DVD
+LibraryUser <|-- Member
+LibraryUser <|-- Librarian
+Library "1" o-- "0..*" Item : catalogue
+Library "1" o-- "0..*" Hold : stores
+Hold "0..*" --> "1" Member : placed by
+Hold "0..*" --> "1" Item : requested item
+Librarian ..> Library : adds items
+Librarian ..> Member : waives late fee
+Member ..> Library : places hold
+
+' Scenario walk-through: Member asks Library to place a hold. Library checks
+' Borrowable.isOnLoan() on the requested item, creates a Hold, and stores it.
+' The Library owns the catalogue and holds, so it can find the information
+' needed for the check and keep the hold available afterward.
+
+' Noun–verb notes: candidate entities are Library, Item, Book, DVD,
+' ReferenceItem, Member, Librarian, and Hold. Title and catalogue number are
+' Item attributes; the three-week/one-week period is a value, not a new class.
+' Candidate responsibilities: Library stores catalogue items and holds;
+' Member requests a hold; Borrowable reports loan status; Librarian adds items
+' and waives late fees. "Currently on loan" belongs to the borrowable item's
+' loan state, though Library could track it instead for centralized lookup.
 
 @enduml
