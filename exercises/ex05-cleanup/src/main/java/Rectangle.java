@@ -1,3 +1,4 @@
+/** A rectangle with mutable width and height. */
 public class Rectangle {
   private double width;
   private double height;
